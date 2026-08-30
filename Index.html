@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Einfacher Schrittzähler</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background-color: #1e293b;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            width: 80%;
+            max-width: 320px;
+        }
+        h1 { font-size: 1.2rem; color: #94a3b8; margin-top: 0; }
+        .steps { font-size: 3.5rem; font-weight: bold; color: #38bdf8; margin: 1rem 0; }
+        button {
+            background-color: #0284c7;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        button:active { background-color: #0369a1; }
+        .status { font-size: 0.85rem; color: #64748b; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Live Schrittzähler</h1>
+        <div class="steps" id="stepCount">0</div>
+        <button id="startBtn">Sensor aktivieren</button>
+        <div class="status" id="statusText">Bereit</div>
+    </div>
+
+    <script>
+        let steps = 0;
+        const stepCountEl = document.getElementById('stepCount');
+        const startBtn = document.getElementById('startBtn');
+        const statusText = document.getElementById('statusText');
+
+        startBtn.addEventListener('click', () => {
+            // Prüfen, ob der Browser Bewegungsdaten unterstützt
+            if (typeof DeviceMotionEvent !== 'undefined') {
+                
+                // Unter neueren Android/iOS-Versionen ist eine Erlaubnis per Klick zwingend nötig
+                if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                    DeviceMotionEvent.requestPermission()
+                        .then(response => {
+                            if (response === 'granted') {
+                                activateTracker();
+                            } else {
+                                statusText.innerText = "Berechtigung verweigert!";
+                            }
+                        })
+                        .catch(console.error);
+                } else {
+                    // Standard für Android / Chrome
+                    activateTracker();
+                }
+            } else {
+                statusText.innerText = "Dein Browser unterstützt keine Bewegungssensoren.";
+            }
+        });
+
+        function activateTracker() {
+            startBtn.style.display = 'none';
+            statusText.innerText = "Zähle Schritte... (Handy einstecken)";
+            
+            let lastAcceleration = 0;
+            let threshold = 1.2; // Empfindlichkeit für die Erschütterung
+
+            window.addEventListener('devicemotion', (event) => {
+                let acc = event.accelerationIncludingGravity;
+                if (!acc) return;
+
+                // Wir nutzen die Gesamtkraft aus X, Y und Z Achse
+                let currentTotal = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+                let diff = Math.abs(currentTotal - lastAcceleration);
+
+                // Wenn eine deutliche Erschütterung (Schritt) erkannt wird
+                if (diff > threshold && lastAcceleration > 0) {
+                    steps++;
+                    stepCountEl.innerText = steps;
+                }
+                lastAcceleration = currentTotal;
+            });
+        }
+    </script>
+
+</body>
+</html>
